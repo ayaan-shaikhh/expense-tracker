@@ -188,6 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   accountId: expense.accountId,
                                   date: expense.date,
                                   note: expense.note,
+                                  type: expense.type,
                                 ),
                               ),
                             ),

@@ -44,8 +44,23 @@ class ManageAccountsScreen extends StatelessWidget {
                     child: Icon(acc.icon, color: acc.color, size: 20),
                   ),
                   title: Text(acc.name),
-                  subtitle: Text('₹${NumberFormat('#,##,###').format(spent)} this month'),
-                  trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.3)),
+                  subtitle: Text('₹${NumberFormat('#,##,###').format(spent)} spent this month'),
+                  trailing: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '₹${NumberFormat('#,##,###').format(acc.balance)}',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: acc.balance < 0 ? theme.colorScheme.error : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      Text('balance', style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.4),
+                      )),
+                    ],
+                  ),
                   onTap: () => context.pushNamed('edit-account', extra: acc),
                 );
               },

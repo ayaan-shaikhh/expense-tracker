@@ -55,9 +55,9 @@ class ExpenseDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  '₹${NumberFormat('#,##,###.##').format(expense.amount)}',
+                  '${expense.isIncome ? '+' : '-'}₹${NumberFormat('#,##,###.##').format(expense.amount)}',
                   style: theme.textTheme.displayLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
+                    color: expense.isIncome ? Colors.green : theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -87,6 +87,12 @@ class ExpenseDetailScreen extends StatelessWidget {
                   icon: account.icon,
                   label: 'Wallet',
                   value: account.name,
+                ),
+                const Divider(height: 24),
+                _DetailRow(
+                  icon: expense.isIncome ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                  label: 'Type',
+                  value: expense.isIncome ? 'Income' : 'Expense',
                 ),
                 const Divider(height: 24),
                 _DetailRow(

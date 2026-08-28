@@ -45,12 +45,14 @@ class AccountProvider extends ChangeNotifier {
     required String name,
     required String iconKey,
     required int colorValue,
+    double balance = 0,
   }) async {
     final account = Account(
       id: _uuid.v4(),
       name: name,
       iconKey: iconKey,
       colorValue: colorValue,
+      balance: balance,
     );
     _accounts.add(account);
     notifyListeners();
@@ -60,6 +62,20 @@ class AccountProvider extends ChangeNotifier {
   Future<void> updateAccount(Account updated) async {
     final index = _accounts.indexWhere((a) => a.id == updated.id);
     if (index == -1) return;
+    _accounts[index] = updated;
+    notifyListeners();
+    await _db.updateAccount(updated);
+  }
+
+  /// Applies a signed change to a wallet's balance (positive for income,
+  /// negative for expenses) and persists the result. Used by
+  /// [ExpenseProvider] whenever an expense/income entry is added, edited,
+  /// or deleted, so the wallet's balance always reflects its entries.
+  Future<void> adjustBalance(String accountId, double delta) async {
+    if (delta == 0) return;
+    final index = _accounts.indexWhere((a) => a.id == accountId);
+    if (index == -1) return;
+    final updated = _accounts[index].copyWith(balance: _accounts[index].balance + delta);
     _accounts[index] = updated;
     notifyListeners();
     await _db.updateAccount(updated);

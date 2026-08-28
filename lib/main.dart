@@ -38,8 +38,12 @@ class ExpenseTrackerApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AccountProvider()..load(),
         ),
-        ChangeNotifierProvider(
+        // ExpenseProvider needs to reach into AccountProvider to keep wallet
+        // balances in sync whenever an expense/income entry changes.
+        ChangeNotifierProxyProvider<AccountProvider, ExpenseProvider>(
           create: (_) => ExpenseProvider()..load(),
+          update: (_, accountProvider, expenseProvider) =>
+              expenseProvider!..attachAccountProvider(accountProvider),
         ),
       ],
       child: Consumer<ThemeProvider>(

@@ -14,12 +14,22 @@ import 'package:uuid/uuid.dart';
 
 import '../data/database_helper.dart';
 import '../models/expense.dart';
+import 'account_provider.dart';
 
 class ExpenseProvider extends ChangeNotifier {
   static const _monthlyBudgetKey = 'monthly_budget_v1';
 
   final _uuid = const Uuid();
   final _db = DatabaseHelper.instance;
+
+  // Set via ChangeNotifierProxyProvider in main.dart so every add/edit/
+  // delete of an expense or income entry can keep the owning wallet's
+  // balance in sync.
+  AccountProvider? _accountProvider;
+
+  void attachAccountProvider(AccountProvider accountProvider) {
+    _accountProvider = accountProvider;
+  }
 
   List<Expense> _expenses = [];
   Map<String, double> _categoryBudgets = {};
@@ -44,25 +54,37 @@ class ExpenseProvider extends ChangeNotifier {
       ..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  /// Total spent in a month, optionally filtered to one account.
+  /// Total spent (expense entries only) in a month, optionally filtered
+  /// to one account. Income entries don't count as "spend".
   double totalForMonth(int year, int month, {String? accountId}) {
     return expensesForMonth(year, month, accountId: accountId)
+        .where((e) => !e.isIncome)
         .fold(0, (sum, e) => sum + e.amount);
   }
 
-  /// Spending grouped by category id for a month.
+  /// Total income received in a month, optionally filtered to one account.
+  double incomeForMonth(int year, int month, {String? accountId}) {
+    return expensesForMonth(year, month, accountId: accountId)
+        .where((e) => e.isIncome)
+        .fold(0, (sum, e) => sum + e.amount);
+  }
+
+  /// Spending grouped by category id for a month (expense entries only).
   Map<String, double> categoryTotalsForMonth(int year, int month, {String? accountId}) {
     final result = <String, double>{};
     for (final e in expensesForMonth(year, month, accountId: accountId)) {
+      if (e.isIncome) continue;
       result[e.categoryId] = (result[e.categoryId] ?? 0) + e.amount;
     }
     return result;
   }
 
-  /// Spending grouped by account id for a month (for the accounts overview).
+  /// Spending grouped by account id for a month (expense entries only,
+  /// for the accounts overview's "spent this month" line).
   Map<String, double> accountTotalsForMonth(int year, int month) {
     final result = <String, double>{};
     for (final e in expensesForMonth(year, month)) {
+      if (e.isIncome) continue;
       result[e.accountId] = (result[e.accountId] ?? 0) + e.amount;
     }
     return result;
@@ -115,6 +137,7 @@ class ExpenseProvider extends ChangeNotifier {
     required String accountId,
     required DateTime date,
     String? note,
+    ExpenseType type = ExpenseType.expense,
   }) async {
     final expense = Expense(
       id: _uuid.v4(),
@@ -124,24 +147,42 @@ class ExpenseProvider extends ChangeNotifier {
       accountId: accountId,
       date: date,
       note: note,
+      type: type,
     );
     _expenses.add(expense);
     notifyListeners(); // ← triggers rebuild of all listening widgets
     await _db.insertExpense(expense);
+    await _accountProvider?.adjustBalance(expense.accountId, expense.signedAmount);
   }
 
   Future<void> updateExpense(Expense updated) async {
     final index = _expenses.indexWhere((e) => e.id == updated.id);
     if (index == -1) return;
+    final previous = _expenses[index];
     _expenses[index] = updated;
     notifyListeners();
     await _db.updateExpense(updated);
+
+    // Undo the old entry's effect on its wallet, then apply the new one —
+    // handles amount/type/account all changing at once (e.g. moving an
+    // expense from one wallet to another, or flipping it to income).
+    if (previous.accountId == updated.accountId) {
+      final delta = updated.signedAmount - previous.signedAmount;
+      await _accountProvider?.adjustBalance(updated.accountId, delta);
+    } else {
+      await _accountProvider?.adjustBalance(previous.accountId, -previous.signedAmount);
+      await _accountProvider?.adjustBalance(updated.accountId, updated.signedAmount);
+    }
   }
 
   Future<void> deleteExpense(String id) async {
-    _expenses.removeWhere((e) => e.id == id);
+    final index = _expenses.indexWhere((e) => e.id == id);
+    if (index == -1) return;
+    final removed = _expenses[index];
+    _expenses.removeAt(index);
     notifyListeners();
     await _db.deleteExpense(id);
+    await _accountProvider?.adjustBalance(removed.accountId, -removed.signedAmount);
   }
 
   Future<void> setMonthlyBudget(double amount) async {

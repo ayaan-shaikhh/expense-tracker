@@ -24,6 +24,7 @@ class EditAccountScreen extends StatefulWidget {
 class _EditAccountScreenState extends State<EditAccountScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _balanceController;
   late String _iconKey;
   late int _colorValue;
   bool _isSaving = false;
@@ -35,13 +36,20 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     super.initState();
     final a = widget.existing;
     _nameController = TextEditingController(text: a?.name ?? '');
+    _balanceController = TextEditingController(
+      text: a != null ? _trimZeros(a.balance) : '',
+    );
     _iconKey = a?.iconKey ?? AccountIcons.options.keys.first;
     _colorValue = a?.colorValue ?? AppPalette.colors.first.value;
   }
 
+  static String _trimZeros(double value) =>
+      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+
   @override
   void dispose() {
     _nameController.dispose();
+    _balanceController.dispose();
     super.dispose();
   }
 
@@ -50,17 +58,22 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     setState(() => _isSaving = true);
 
     final provider = context.read<AccountProvider>();
+    final balanceText = _balanceController.text.trim().replaceAll(',', '');
+    final balance = balanceText.isEmpty ? 0.0 : double.parse(balanceText);
+
     if (isEditing) {
       await provider.updateAccount(widget.existing!.copyWith(
         name: _nameController.text.trim(),
         iconKey: _iconKey,
         colorValue: _colorValue,
+        balance: balance,
       ));
     } else {
       await provider.addAccount(
         name: _nameController.text.trim(),
         iconKey: _iconKey,
         colorValue: _colorValue,
+        balance: balance,
       );
     }
 
@@ -137,6 +150,29 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                 decoration: const InputDecoration(hintText: 'e.g. Blue Wallet'),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
               ),
+              const SizedBox(height: 24),
+
+              Text(isEditing ? 'BALANCE' : 'STARTING BALANCE', style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
+              )),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _balanceController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(hintText: '0', prefixText: '₹ '),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  if (double.tryParse(v.trim().replaceAll(',', '')) == null) return 'Enter a valid amount';
+                  return null;
+                },
+              ),
+              if (isEditing) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Adding or editing expenses/income in this wallet updates this automatically.',
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                ),
+              ],
               const SizedBox(height: 24),
 
               Text('COLOR', style: theme.textTheme.labelSmall?.copyWith(

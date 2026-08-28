@@ -100,10 +100,10 @@ class ExpenseTile extends StatelessWidget {
                 // Amount — fixed width so amounts align
                 const SizedBox(width: 8),
                 Text(
-                  '₹${NumberFormat('#,##,###').format(expense.amount)}',
+                  '${expense.isIncome ? '+' : '-'}₹${NumberFormat('#,##,###').format(expense.amount)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.primary,
+                    color: expense.isIncome ? Colors.green : theme.colorScheme.primary,
                   ),
                 ),
               ],

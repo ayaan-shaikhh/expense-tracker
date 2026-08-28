@@ -31,10 +31,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
+  late final FocusNode _amountFocusNode;
 
   String? _selectedCategoryId;
   String? _selectedAccountId;
   late DateTime _selectedDate;
+  late ExpenseType _type;
   bool _isSaving = false;
   bool _initializedSelections = false;
 
@@ -49,9 +51,19 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       text: e != null ? e.amount.toStringAsFixed(0) : '',
     );
     _noteController = TextEditingController(text: e?.note ?? '');
+    _amountFocusNode = FocusNode();
     _selectedCategoryId = e?.categoryId;
     _selectedAccountId = e?.accountId;
     _selectedDate = e?.date ?? DateTime.now();
+    _type = e?.type ?? ExpenseType.expense;
+
+    // Jump straight into the amount field when adding a new entry.
+    // Skipped when editing so we don't yank focus while reviewing one.
+    if (!isEditing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _amountFocusNode.requestFocus();
+      });
+    }
   }
 
   @override
@@ -59,6 +71,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     _titleController.dispose();
     _amountController.dispose();
     _noteController.dispose();
+    _amountFocusNode.dispose();
     super.dispose();
   }
 
@@ -100,6 +113,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         accountId: _selectedAccountId,
         date: _selectedDate,
         note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+        type: _type,
       ));
     } else {
       await provider.addExpense(
@@ -109,6 +123,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         accountId: _selectedAccountId!,
         date: _selectedDate,
         note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+        type: _type,
       );
     }
 
@@ -173,11 +188,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 child: Column(
                   children: [
                     Text('₹', style: theme.textTheme.displayMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: _type == ExpenseType.income ? Colors.green : theme.colorScheme.primary,
                     )),
                     IntrinsicWidth(
                       child: TextFormField(
                         controller: _amountController,
+                        focusNode: _amountFocusNode,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.displayLarge?.copyWith(
@@ -198,6 +214,27 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     ),
                     const Divider(),
                   ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // ── Expense / Income toggle ─────────────────────────────────
+              Center(
+                child: SegmentedButton<ExpenseType>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ExpenseType.expense,
+                      label: Text('Expense'),
+                      icon: Icon(Icons.arrow_upward_rounded, size: 16),
+                    ),
+                    ButtonSegment(
+                      value: ExpenseType.income,
+                      label: Text('Income'),
+                      icon: Icon(Icons.arrow_downward_rounded, size: 16),
+                    ),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (s) => setState(() => _type = s.first),
                 ),
               ),
               const SizedBox(height: 24),

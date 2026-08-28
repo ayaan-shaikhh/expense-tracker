@@ -17,7 +17,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const _dbName = 'expense_tracker.db';
-  static const _dbVersion = 2;
+  static const _dbVersion = 3;
 
   static const tableExpenses = 'expenses';
   static const tableBudgets = 'category_budgets';
@@ -43,14 +43,13 @@ class DatabaseHelper {
         await _seedDefaults(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        // v1 -> v2 introduces user-defined categories/accounts, which
-        // replace the old fixed category enum. There is no real user data
-        // on the table at this schema version, so we rebuild cleanly
-        // rather than writing a one-off migration for an unreleased shape.
+        // There is no real user data at these unreleased schema versions,
+        // so we rebuild cleanly rather than writing one-off migrations.
         await db.execute('DROP TABLE IF EXISTS $tableExpenses');
         await db.execute('DROP TABLE IF EXISTS $tableBudgets');
         await db.execute('DROP TABLE IF EXISTS $tableCategories');
         await db.execute('DROP TABLE IF EXISTS $tableAccounts');
+        await db.execute('DROP TABLE IF EXISTS $tableSettings');
         await _createSchema(db);
         await _seedDefaults(db);
       },
@@ -74,7 +73,8 @@ class DatabaseHelper {
         name TEXT NOT NULL,
         icon_key TEXT NOT NULL,
         color INTEGER NOT NULL,
-        sort_order INTEGER NOT NULL DEFAULT 0
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        balance REAL NOT NULL DEFAULT 0
       )
     ''');
 
@@ -86,7 +86,8 @@ class DatabaseHelper {
         category_id TEXT NOT NULL,
         account_id TEXT NOT NULL,
         date TEXT NOT NULL,
-        note TEXT
+        note TEXT,
+        type TEXT NOT NULL DEFAULT 'expense'
       )
     ''');
 
@@ -134,6 +135,7 @@ class DatabaseHelper {
       'icon_key': 'cash',
       'color': 0xFF6C63FF,
       'sort_order': 0,
+      'balance': 0,
     });
   }
 
@@ -195,6 +197,7 @@ class DatabaseHelper {
         'account_id': e.accountId,
         'date': e.date.toIso8601String(),
         'note': e.note,
+        'type': e.type.dbValue,
       };
 
   Expense _expenseFromRow(Map<String, Object?> row) => Expense(
@@ -205,6 +208,7 @@ class DatabaseHelper {
         accountId: row['account_id'] as String,
         date: DateTime.parse(row['date'] as String),
         note: row['note'] as String?,
+        type: ExpenseType.fromDbValue(row['type'] as String?),
       );
 
   // ── Categories ───────────────────────────────────────────────────────────
