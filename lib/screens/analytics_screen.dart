@@ -3,6 +3,7 @@
 // Category totals are keyed by category id now; CategoryProvider resolves
 // id -> ExpenseCategory (name/icon/color) for display.
 
+import 'package:go_router/go_router.dart';
 import '../utils/money.dart';
 import '../widgets/common.dart';
 import '../theme/app_theme.dart';
@@ -119,11 +120,17 @@ class _CategoryView extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     if (entries.isEmpty) {
-      return const Center(child: Text('No expenses this month'));
+      return EmptyState(
+        icon: Icons.pie_chart_outline,
+        title: 'Nothing to analyse yet',
+        message: 'Add an expense to see where your money goes.',
+        actionLabel: 'Add expense',
+        onAction: () => context.pushNamed('add-expense'),
+      );
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           SizedBox(
@@ -243,7 +250,7 @@ class _MonthlyTrendView extends StatelessWidget {
     final maxY = highest > 0 ? highest * 1.2 : 1000.0;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -333,8 +340,8 @@ class _MonthlyTrendView extends StatelessWidget {
                         toY: m.total,
                         width: 28,
                         color: isCurrentMonth
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.primary.withOpacity(0.35),
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.onSurface.withOpacity(0.35),
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                       ),
                     ],
@@ -371,7 +378,7 @@ class _MoMSummary extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: (isUp ? theme.colorScheme.error : context.appColors.success).withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [

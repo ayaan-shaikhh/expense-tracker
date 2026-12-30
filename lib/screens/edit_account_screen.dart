@@ -124,8 +124,8 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -182,7 +182,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -3,6 +3,7 @@
 // Category budgets are keyed by category id; the row list comes from
 // CategoryProvider.categories instead of a fixed enum's `.values`.
 
+import 'package:go_router/go_router.dart';
 import '../utils/money.dart';
 import '../widgets/common.dart';
 import '../theme/app_theme.dart';
@@ -60,21 +61,19 @@ class BudgetScreen extends StatelessWidget {
 
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: const SectionLabel('Category limits'),
                   ),
                 ),
 
                 if (categories.isEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        'Create a category first, from Settings.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.4),
-                        ),
-                      ),
+                    child: EmptyState(
+                      icon: Icons.category_outlined,
+                      title: 'No categories yet',
+                      message: 'Create one to set a spending limit.',
+                      actionLabel: 'New category',
+                      onAction: () => context.pushNamed('edit-category'),
                     ),
                   )
                 else
@@ -182,7 +181,7 @@ class _MonthlyBudgetCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -275,6 +274,7 @@ class _CategoryBudgetTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Card(
+        margin: EdgeInsets.zero,
         child: InkWell(
           onTap: onEdit,
           borderRadius: BorderRadius.circular(16),

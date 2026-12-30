@@ -65,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final categories = context.watch<CategoryProvider>().categories;
           return SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -227,7 +227,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
             Expanded(
               child: expenses.isEmpty
-                ? _EmptyState(hasFilter: _filterCategoryId != null || _filterAccountId != null)
+                ? (activeFilters > 0
+                    ? EmptyState(
+                        icon: Icons.filter_list_off,
+                        title: 'No matching expenses',
+                        message: 'Nothing this month fits the selected filters.',
+                        actionLabel: 'Clear filters',
+                        onAction: () => setState(() {
+                          _filterAccountId = null;
+                          _filterCategoryId = null;
+                        }),
+                      )
+                    : EmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'No expenses this month',
+                        message: 'Your spending will appear here.',
+                        actionLabel: 'Add expense',
+                        onAction: () => context.pushNamed('add-expense'),
+                      ))
                 : ListView.builder(
                     padding: const EdgeInsets.only(bottom: 16, top: 4),
                     itemCount: rows.length,
@@ -304,7 +321,7 @@ class _DayHeader extends StatelessWidget {
       e.isIncome ? earned += e.amount : spent += e.amount;
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
           Expanded(child: SectionLabel(_label)),
@@ -344,7 +361,7 @@ class _MonthSummaryCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -398,46 +415,6 @@ class _MonthSummaryCard extends StatelessWidget {
               minHeight: 6,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Empty State ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  final bool hasFilter;
-  const _EmptyState({required this.hasFilter});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            hasFilter ? Icons.filter_list_off : Icons.receipt_long_outlined,
-            size: 64,
-            color: theme.colorScheme.onSurface.withOpacity(0.2),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            hasFilter ? 'No expenses match this filter' : 'No expenses this month',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface.withOpacity(0.4),
-            ),
-          ),
-          if (!hasFilter) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Tap + Add to record your first expense',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.3),
-              ),
-            ),
-          ],
         ],
       ),
     );

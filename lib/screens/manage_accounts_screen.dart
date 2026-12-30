@@ -23,13 +23,26 @@ class ManageAccountsScreen extends StatelessWidget {
     final totals = expenseProvider.accountTotalsForMonth(now.year, now.month);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Wallets')),
-      body: accounts.isEmpty
-          ? Center(
-              child: Text(
-                'No wallets yet',
-                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.4)),
-              ),
+      appBar: AppBar(
+        title: const Text('Manage Wallets'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: FilledButton.icon(
+              onPressed: () => context.pushNamed('edit-account'),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add'),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(top: false, child: accounts.isEmpty
+          ? EmptyState(
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'No wallets yet',
+              message: 'Add a wallet to record where money comes from.',
+              actionLabel: 'Add wallet',
+              onAction: () => context.pushNamed('edit-account'),
             )
           : ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -60,12 +73,7 @@ class ManageAccountsScreen extends StatelessWidget {
                   onTap: () => context.pushNamed('edit-account', extra: acc),
                 );
               },
-            ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.pushNamed('edit-account'),
-        icon: const Icon(Icons.add),
-        label: const Text('New Wallet'),
-      ),
+            )),
     );
   }
 }

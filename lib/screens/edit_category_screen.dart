@@ -104,7 +104,7 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = Color(_colorValue);
+    final color = softCategoryColor(_colorValue);
 
     return Scaffold(
       appBar: AppBar(
@@ -120,8 +120,8 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -158,7 +158,7 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

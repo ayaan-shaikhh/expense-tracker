@@ -72,7 +72,7 @@ class CategoryIconPicker extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: selected ? color : color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(entry.value, color: selected ? Colors.white : color, size: 22),
           ),
@@ -108,7 +108,7 @@ class AccountIconPicker extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: selected ? color : color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(entry.value, color: selected ? Colors.white : color, size: 22),
           ),

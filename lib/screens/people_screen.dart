@@ -95,7 +95,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: SectionLabel('Show')),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: SectionLabel('Show')),
               for (final (i, label) in _filters.indexed)
                 RadioListTile<int>(
                   title: Text(label),
@@ -159,7 +159,20 @@ class _PeopleScreenState extends State<PeopleScreen> {
               child: InputChip(label: Text(_filters[filter]), onDeleted: () => setState(() => filter = 0)),
             ),
           ),
-        if (list.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No people here yet'))),
+        if (list.isEmpty)
+          p.people.isEmpty
+              ? EmptyState(
+                  icon: Icons.people_outline,
+                  title: 'No people yet',
+                  message: 'Track money you lend or borrow.',
+                  actionLabel: 'Add record',
+                  onAction: () => _open(context, const AddLoanScreen()),
+                )
+              : const EmptyState(
+                  icon: Icons.search_off,
+                  title: 'No one found',
+                  message: 'Try a different name or filter.',
+                ),
         for (final x in list)
           Card(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -215,7 +228,7 @@ class PersonScreen extends StatelessWidget {
           },
         ),
       ]),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: SafeArea(top: false, child: ListView(padding: const EdgeInsets.all(16), children: [
         if (person.notes.isNotEmpty) Text(person.notes),
         _totals(context, p.outstanding(true, id), p.outstanding(false, id)),
         for (final (label, value) in [
@@ -246,7 +259,7 @@ class PersonScreen extends StatelessWidget {
             ),
             onTap: () => _open(context, LoanScreen(l.id)),
           )),
-      ]),
+      ])),
     );
   }
 }
@@ -283,7 +296,7 @@ class LoanScreen extends StatelessWidget {
           },
         ),
       ]),
-      body: ListView(children: [
+      body: SafeArea(top: false, child: ListView(children: [
         row('Type', l.lent ? 'Lent' : 'Borrowed'),
         row('Original amount', formatMoney(l.amount / 100)),
         row(l.lent ? 'Received back' : 'Repaid', formatMoney((p.repaid(id)) / 100)),
@@ -314,7 +327,7 @@ class LoanScreen extends StatelessWidget {
               },
             ),
           ),
-      ]),
+      ])),
     );
   }
 }

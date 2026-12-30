@@ -82,3 +82,13 @@ class AccountIcons {
 
   static IconData byKey(String key) => options[key] ?? Icons.account_balance_wallet_rounded;
 }
+
+/// Display version of a category colour: less saturated and never very light
+/// or dark, so it doesn't compete with the orange used for buttons.
+Color softCategoryColor(int value) {
+  final hsl = HSLColor.fromColor(Color(value));
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.0, 0.42).toDouble())
+      .withLightness(hsl.lightness.clamp(0.42, 0.62).toDouble())
+      .toColor();
+}

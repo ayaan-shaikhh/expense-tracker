@@ -105,7 +105,7 @@ class _LoanFormState extends State<LoanForm> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.lent ? 'Money lent' : 'Money borrowed')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
+        body: SafeArea(top: false, child: ListView(padding: const EdgeInsets.all(16), children: [
           AmountInput(controller: amount),
           const SizedBox(height: 12),
           _walletPicker(context, widget.lent ? 'From wallet' : 'Into wallet', wallet, (v) => setState(() => wallet = v)),
@@ -116,7 +116,7 @@ class _LoanFormState extends State<LoanForm> {
               first: date, onClear: () => setState(() => due = null)),
           _field(notes, 'Notes (optional)'),
           PrimaryButton(label: 'Save', loading: saving, onPressed: save),
-        ]),
+        ])),
       );
 }
 
@@ -165,7 +165,7 @@ class _RepaymentFormState extends State<RepaymentForm> {
     final max = context.read<PeopleProvider>().remaining(widget.loan) + (old?.amount ?? 0);
     return Scaffold(
       appBar: AppBar(title: Text(old == null ? 'Add repayment' : 'Edit repayment')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+      body: SafeArea(top: false, child: ListView(padding: const EdgeInsets.all(16), children: [
         AmountInput(controller: amount),
           const SizedBox(height: 12),
         Align(
@@ -175,7 +175,7 @@ class _RepaymentFormState extends State<RepaymentForm> {
         _dateTile(context, 'Date', date, (d) => setState(() => date = d), first: widget.loan.date, last: _today()),
         _field(note, 'Note (optional)'),
         PrimaryButton(label: 'Save', loading: saving, onPressed: save),
-      ]),
+      ])),
     );
   }
 }
@@ -255,8 +255,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         title: Text(lent ? 'Lent to' : 'Borrowed from'),
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AmountInput(controller: amount, autofocus: true),
           const SizedBox(height: 20),
@@ -288,7 +288,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           const SizedBox(height: 32),
           PrimaryButton(label: 'Save', loading: saving, onPressed: save),
         ]),
-      ),
+      )),
     );
   }
 }

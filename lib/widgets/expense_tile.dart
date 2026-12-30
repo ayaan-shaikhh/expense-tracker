@@ -41,7 +41,7 @@ class ExpenseTile extends StatelessWidget {
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
           color: theme.colorScheme.error,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
       ),
@@ -144,7 +144,7 @@ class CategoryChip extends StatelessWidget {
             Icon(
               category.icon,
               size: 14,
-              color: selected ? Colors.white : category.color,
+              color: selected ? const Color(0xFF242424) : category.color,
             ),
             const SizedBox(width: 6),
             Text(
@@ -152,7 +152,7 @@ class CategoryChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : category.color,
+                color: selected ? const Color(0xFF242424) : category.color,
               ),
             ),
           ],
@@ -236,7 +236,7 @@ class BudgetWarningBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Row(

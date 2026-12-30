@@ -27,7 +27,7 @@ class ExpenseCategory {
   });
 
   IconData get icon => CategoryIcons.byKey(iconKey);
-  Color get color => Color(colorValue);
+  Color get color => softCategoryColor(colorValue);
 
   factory ExpenseCategory.fromRow(Map<String, Object?> row) => ExpenseCategory(
         id: row['id'] as String,

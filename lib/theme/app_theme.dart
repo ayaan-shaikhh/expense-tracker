@@ -14,8 +14,8 @@ class AppColors extends ThemeExtension<AppColors> {
 
   const AppColors({required this.success, required this.warning});
 
-  static const light = AppColors(success: Color(0xFF1B7F4B), warning: Color(0xFFA85B00));
-  static const dark = AppColors(success: Color(0xFF5FD399), warning: Color(0xFFFFB454));
+  static const light = AppColors(success: Color(0xFF1B7F4B), warning: Color(0xFF7A5F00));
+  static const dark = AppColors(success: Color(0xFF5DF288), warning: Color(0xFFF2D04B));
 
   @override
   AppColors copyWith({Color? success, Color? warning}) =>
@@ -38,144 +38,121 @@ class AppTheme {
   static const String fontFamily = 'Manrope';
 
   // ── Palette ──────────────────────────────────────────────────────────────
-  static const Color _primaryLight = Color(0xFF6C63FF);   // indigo-violet
-  static const Color _secondaryLight = Color(0xFF03DAC6); // teal accent
-  static const Color _errorLight = Color(0xFFE53935);
-  static const Color _surfaceLight = Color(0xFFF6F7FB);
-  static const Color _bgLight = Color(0xFFFFFFFF);
+  // Orange is reserved for things that can be tapped.
+  static const Color _orange = Color(0xFFF28C28);
+  static const Color _charcoal = Color(0xFF242424);
 
-  static const Color _primaryDark = Color(0xFF9D97FF);
-  static const Color _secondaryDark = Color(0xFF03DAC6);
-  static const Color _errorDark = Color(0xFFCF6679);
-  static const Color _surfaceDark = Color(0xFF1E1E2E);
-  static const Color _bgDark = Color(0xFF141420);
+  static ThemeData get light => _build(
+        brightness: Brightness.light,
+        background: const Color(0xFFF7F5F0),
+        card: const Color(0xFFFFFFFF),
+        text: _charcoal,
+        secondaryText: const Color(0xFF636363),
+        // Darker orange: #F28C28 is too faint for text on a light background.
+        link: const Color(0xFFA65300),
+        outline: const Color(0xFFDDD9D1),
+        error: const Color(0xFFC62828),
+        status: AppColors.light,
+      );
 
-  // ── Light Theme ──────────────────────────────────────────────────────────
-  static ThemeData get light {
-    final colorScheme = ColorScheme.light(
-      primary: _primaryLight,
-      secondary: _secondaryLight,
-      error: _errorLight,
-      surface: _surfaceLight,
-      onPrimary: Colors.white,
-      onSecondary: Colors.black,
-      onSurface: const Color(0xFF1C1B1F),
+  static ThemeData get dark => _build(
+        brightness: Brightness.dark,
+        background: _charcoal,
+        card: const Color(0xFF303030),
+        text: const Color(0xFFF2F0EB),
+        secondaryText: const Color(0xFFA6A6A6),
+        link: _orange,
+        outline: const Color(0xFF454545),
+        error: const Color(0xFFFF6B6B),
+        status: AppColors.dark,
+      );
+
+  static ThemeData _build({
+    required Brightness brightness,
+    required Color background,
+    required Color card,
+    required Color text,
+    required Color secondaryText,
+    required Color link,
+    required Color outline,
+    required Color error,
+    required AppColors status,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme = (isDark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
+      primary: link,
+      onPrimary: isDark ? _charcoal : Colors.white,
+      primaryContainer: _orange,
+      onPrimaryContainer: _charcoal,
+      secondary: link,
+      onSecondary: isDark ? _charcoal : Colors.white,
+      secondaryContainer: _orange,
+      onSecondaryContainer: _charcoal,
+      error: error,
+      onError: isDark ? _charcoal : Colors.white,
+      surface: card,
+      onSurface: text,
+      onSurfaceVariant: secondaryText,
+      surfaceContainerLowest: card,
+      surfaceContainerLow: card,
+      surfaceContainer: card,
+      surfaceContainerHigh: card,
+      surfaceContainerHighest: card,
+      surfaceTint: Colors.transparent,
+      outline: outline,
+      outlineVariant: outline,
     );
+
+    TextStyle style(double size, FontWeight weight, Color color, [double spacing = 0]) =>
+        TextStyle(fontSize: size, fontWeight: weight, color: color, letterSpacing: spacing);
+
+    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       fontFamily: fontFamily,
-      extensions: const [AppColors.light],
+      extensions: [status],
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: _bgLight,
-
-      // textTheme — always use Theme.of(context).textTheme in widgets
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1),
-        displayMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
-        bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
-        labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.5),
+      scaffoldBackgroundColor: background,
+      textTheme: TextTheme(
+        displayLarge: style(32, FontWeight.w800, text, -1),
+        displayMedium: style(24, FontWeight.w700, text),
+        titleLarge: style(20, FontWeight.w600, text),
+        titleMedium: style(16, FontWeight.w600, text),
+        bodyLarge: style(16, FontWeight.w400, text),
+        bodyMedium: style(14, FontWeight.w400, secondaryText),
+        labelSmall: style(11, FontWeight.w500, secondaryText, 0.5),
       ),
-
       appBarTheme: AppBarTheme(
-        backgroundColor: _bgLight,
+        backgroundColor: background,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: const TextStyle(
-          fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1C1B1F),
-        ),
-        iconTheme: const IconThemeData(color: Color(0xFF1C1B1F)),
+        titleTextStyle: style(20, FontWeight.w700, text).copyWith(fontFamily: fontFamily),
+        iconTheme: IconThemeData(color: text),
       ),
-
       cardTheme: CardThemeData(
         elevation: 0,
-        color: _surfaceLight,
+        color: card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(backgroundColor: _orange, foregroundColor: _charcoal),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: _orange,
+        foregroundColor: _charcoal,
+      ),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: card, indicatorColor: _orange),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: _surfaceLight,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _primaryLight, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-    );
-  }
-
-  // ── Dark Theme ───────────────────────────────────────────────────────────
-  static ThemeData get dark {
-    final colorScheme = ColorScheme.dark(
-      primary: _primaryDark,
-      secondary: _secondaryDark,
-      error: _errorDark,
-      surface: _surfaceDark,
-      onPrimary: Colors.black,
-      onSecondary: Colors.black,
-      onSurface: const Color(0xFFE6E1E5),
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      fontFamily: fontFamily,
-      extensions: const [AppColors.dark],
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: _bgDark,
-
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1, color: Color(0xFFE6E1E5)),
-        displayMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Color(0xFFE6E1E5)),
-        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Color(0xFFE6E1E5)),
-        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFFE6E1E5)),
-        bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: Color(0xFFCAC4D0)),
-        bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Color(0xFFCAC4D0)),
-        labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.5, color: Color(0xFF938F99)),
-      ),
-
-      appBarTheme: AppBarTheme(
-        backgroundColor: _bgDark,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: const TextStyle(
-          fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFFE6E1E5),
-        ),
-        iconTheme: const IconThemeData(color: Color(0xFFE6E1E5)),
-      ),
-
-      cardTheme: CardThemeData(
-        elevation: 0,
-        color: _surfaceDark,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: _surfaceDark,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.08)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _primaryDark, width: 2),
-        ),
+        fillColor: card,
+        border: border(Colors.transparent),
+        enabledBorder: border(outline),
+        focusedBorder: border(link, 2),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );

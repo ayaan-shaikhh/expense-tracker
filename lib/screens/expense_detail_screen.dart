@@ -36,7 +36,7 @@ class ExpenseDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
+      body: SafeArea(top: false, child: Column(
         children: [
           // Hero section
           Container(
@@ -76,7 +76,7 @@ class ExpenseDetailScreen extends StatelessWidget {
           // Details
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               children: [
                 _DetailRow(
                   icon: account.icon,
@@ -113,7 +113,7 @@ class ExpenseDetailScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -187,8 +187,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         ],
       ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(top: false, child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -256,7 +256,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   child: Material(
                     color: _selectedCategoryId == cat.id ? cat.color.withOpacity(0.16) : theme.colorScheme.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       side: BorderSide(color: _selectedCategoryId == cat.id ? cat.color : Colors.transparent),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -301,12 +301,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               const SizedBox(height: 8),
               InkWell(
                 onTap: _pickDate,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: theme.colorScheme.outline.withOpacity(0.3)),
                   ),
                   child: Row(
@@ -351,7 +351,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

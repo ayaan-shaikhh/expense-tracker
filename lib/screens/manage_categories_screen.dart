@@ -1,7 +1,7 @@
 // lib/screens/manage_categories_screen.dart
 //
 // Lists every user-defined category with a reorderable-free simple list;
-// tap to edit, or use the FAB to create a new one.
+// tap to edit, or use the Add button to create a new one.
 
 import '../widgets/common.dart';
 import 'package:flutter/material.dart';
@@ -25,24 +25,27 @@ class ManageCategoriesScreen extends StatelessWidget {
         builder: (context) => Scaffold(
           appBar: AppBar(
             title: const Text('Manage Categories'),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: FilledButton.icon(
+                  onPressed: () => context.pushNamed(
+                  'edit-category',
+                  extra: DefaultTabController.of(context).index == 1 ? ExpenseType.income : ExpenseType.expense,
+                ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add'),
+                ),
+              ),
+            ],
             bottom: const TabBar(tabs: [Tab(text: 'Expense'), Tab(text: 'Income')]),
           ),
-          body: TabBarView(
+          body: SafeArea(top: false, child: TabBarView(
             children: [
               _CategoryList(categories: provider.byType(ExpenseType.expense)),
               _CategoryList(categories: provider.byType(ExpenseType.income)),
             ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.pushNamed(
-              'edit-category',
-              extra: DefaultTabController.of(context).index == 1
-                  ? ExpenseType.income
-                  : ExpenseType.expense,
-            ),
-            icon: const Icon(Icons.add),
-            label: const Text('New Category'),
-          ),
+          )),
         ),
       ),
     );
@@ -59,11 +62,20 @@ class _CategoryList extends StatelessWidget {
     final theme = Theme.of(context);
 
     if (categories.isEmpty) {
-      return const Center(child: Text('No categories yet'));
+      return EmptyState(
+        icon: Icons.category_outlined,
+        title: 'No categories yet',
+        message: 'Categories help you see where money goes.',
+        actionLabel: 'Add category',
+        onAction: () => context.pushNamed(
+          'edit-category',
+          extra: DefaultTabController.of(context).index == 1 ? ExpenseType.income : ExpenseType.expense,
+        ),
+      );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 88),
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
       itemCount: categories.length,
       itemBuilder: (context, i) {
         final cat = categories[i];
