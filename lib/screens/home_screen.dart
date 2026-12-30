@@ -4,12 +4,15 @@
 // AccountProvider (both keyed by id) instead of a fixed enum. An account
 // selector lets the user view "All Wallets" or drill into just one.
 
+import '../utils/money.dart';
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../models/category.dart';
+import '../models/expense.dart';
 import '../providers/account_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/expense_provider.dart';
@@ -45,6 +48,68 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openFilters() {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheet) {
+          void update(VoidCallback change) {
+            setState(change);
+            setSheet(() {});
+          }
+
+          final accounts = context.watch<AccountProvider>().accounts;
+          final categories = context.watch<CategoryProvider>().categories;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Wallet'),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final a in accounts)
+                      AccountChip(
+                        account: a,
+                        selected: _filterAccountId == a.id,
+                        onTap: () => update(() => _filterAccountId = _filterAccountId == a.id ? null : a.id),
+                      ),
+                  ]),
+                  const SizedBox(height: 20),
+                  const SectionLabel('Category'),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final c in categories)
+                      CategoryChip(
+                        category: c,
+                        selected: _filterCategoryId == c.id,
+                        onTap: () => update(() => _filterCategoryId = _filterCategoryId == c.id ? null : c.id),
+                      ),
+                  ]),
+                  const SizedBox(height: 20),
+                  PrimaryButton(label: 'Done', onPressed: () => Navigator.pop(sheetContext)),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => update(() {
+                        _filterAccountId = null;
+                        _filterCategoryId = null;
+                      }),
+                      child: const Text('Clear filters'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -66,6 +131,18 @@ class _HomeScreenState extends State<HomeScreen> {
       expenses = expenses.where((e) => e.categoryId == _filterCategoryId).toList();
     }
 
+    // Newest first, with a date inserted before each day's entries.
+    expenses = [...expenses]..sort((a, b) => b.date.compareTo(a.date));
+    final rows = <Object>[];
+    DateTime? lastDay;
+    for (final e in expenses) {
+      final day = DateUtils.dateOnly(e.date);
+      if (day != lastDay) rows.add(day);
+      lastDay = day;
+      rows.add(e);
+    }
+    final activeFilters = (_filterAccountId == null ? 0 : 1) + (_filterCategoryId == null ? 0 : 1);
+
     final total = provider.totalForMonth(_viewingMonth.year, _viewingMonth.month, accountId: _filterAccountId);
     final budget = provider.monthlyBudget;
     final budgetUsed = budget > 0 ? (total / budget).clamp(0.0, 1.0) : 0.0;
@@ -77,25 +154,22 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header ──────────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 16, 0),
-              child: Row(
+            ScreenHeader(
+              title: 'Expenses',
+              subtitle: isCurrentMonth ? 'This month' : DateFormat('MMMM yyyy').format(_viewingMonth),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Expenses', style: theme.textTheme.displayMedium),
-                        Text(
-                          isCurrentMonth ? 'This month' : DateFormat('MMMM yyyy').format(_viewingMonth),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.5),
-                          ),
-                        ),
-                      ],
+                  IconButton(
+                    tooltip: 'Filter',
+                    onPressed: _openFilters,
+                    icon: Badge(
+                      isLabelVisible: activeFilters > 0,
+                      label: Text('$activeFilters'),
+                      child: const Icon(Icons.tune_rounded),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   FilledButton.icon(
                     onPressed: () => context.pushNamed('add-expense'),
                     icon: const Icon(Icons.add, size: 18),
@@ -105,17 +179,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            const SizedBox(height: 16),
-
-            // ── Wallet selector ────────────────────────────────────────────
-            _AccountSelectorRow(
-              selectedId: _filterAccountId,
-              onSelect: (id) => setState(() => _filterAccountId = id),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ── Monthly summary card ─────────────────────────────────────────
             _MonthSummaryCard(
               total: total,
               budget: budget,
@@ -125,43 +188,58 @@ class _HomeScreenState extends State<HomeScreen> {
               onNext: isCurrentMonth ? null : _nextMonth,
             ),
 
-            const SizedBox(height: 12),
-
-            // ── Budget warnings ──────────────────────────────────────────────
-            if (isCurrentMonth && _filterAccountId == null && provider.showMonthlyWarning)
-              BudgetWarningBanner(
-                icon: Icons.warning_amber_rounded,
-                color: Colors.orange,
-                message: 'You\'ve used ${(budgetUsed * 100).toStringAsFixed(0)}% of your monthly budget.',
-              ),
-
+            // One banner at most: exceeded categories take priority.
             if (isCurrentMonth && _filterAccountId == null && provider.exceededCategories.isNotEmpty)
               BudgetWarningBanner(
                 icon: Icons.error_outline_rounded,
                 color: theme.colorScheme.error,
                 message: '${provider.exceededCategories.map((id) => categoryProvider.fallback(id).name).join(', ')} exceeded budget.',
+              )
+            else if (isCurrentMonth && _filterAccountId == null && provider.showMonthlyWarning)
+              BudgetWarningBanner(
+                icon: Icons.warning_amber_rounded,
+                color: context.appColors.warning,
+                message: 'You\'ve used ${(budgetUsed * 100).toStringAsFixed(0)}% of your monthly budget.',
               ),
 
-            // ── Category filter chips ────────────────────────────────────────
-            _CategoryFilterRow(
-              categories: categoryProvider.categories,
-              selectedId: _filterCategoryId,
-              onSelect: (id) => setState(() {
-                _filterCategoryId = _filterCategoryId == id ? null : id;
-              }),
-            ),
+            // Active filters, removable. Nothing is shown when unfiltered.
+            if (activeFilters > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    if (_filterAccountId != null)
+                      InputChip(
+                        label: Text(accountProvider.fallback(_filterAccountId!).name),
+                        onDeleted: () => setState(() => _filterAccountId = null),
+                      ),
+                    if (_filterCategoryId != null)
+                      InputChip(
+                        label: Text(categoryProvider.fallback(_filterCategoryId!).name),
+                        onDeleted: () => setState(() => _filterCategoryId = null),
+                      ),
+                  ],
+                ),
+              ),
 
             const SizedBox(height: 4),
 
-            // ── Expense list ─────────────────────────────────────────────────
             Expanded(
               child: expenses.isEmpty
                 ? _EmptyState(hasFilter: _filterCategoryId != null || _filterAccountId != null)
                 : ListView.builder(
                     padding: const EdgeInsets.only(bottom: 16, top: 4),
-                    itemCount: expenses.length,
+                    itemCount: rows.length,
                     itemBuilder: (context, index) {
-                      final expense = expenses[index];
+                      final row = rows[index];
+                      if (row is DateTime) {
+                        return _DayHeader(
+                          day: row,
+                          entries: expenses.where((e) => DateUtils.isSameDay(e.date, row)).toList(),
+                        );
+                      }
+                      final expense = row as Expense;
                       final category = categoryProvider.fallback(expense.categoryId);
                       final account = accountProvider.fallback(expense.accountId);
                       return ExpenseTile(
@@ -205,53 +283,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ── Wallet selector row ───────────────────────────────────────────────────────
+// ── Day header ────────────────────────────────────────────────────────────────
 
-class _AccountSelectorRow extends StatelessWidget {
-  final String? selectedId; // null = All Wallets
-  final ValueChanged<String?> onSelect;
+class _DayHeader extends StatelessWidget {
+  final DateTime day;
+  final List<Expense> entries;
+  const _DayHeader({required this.day, required this.entries});
 
-  const _AccountSelectorRow({required this.selectedId, required this.onSelect});
+  String get _label {
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(day, now)) return 'Today';
+    if (DateUtils.isSameDay(day, DateTime(now.year, now.month, now.day - 1))) return 'Yesterday';
+    return DateFormat('EEE, d MMM').format(day);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accounts = context.watch<AccountProvider>().accounts;
-
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+    var spent = 0.0, earned = 0.0;
+    for (final e in entries) {
+      e.isIncome ? earned += e.amount : spent += e.amount;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Row(
         children: [
-          GestureDetector(
-            onTap: () => onSelect(null),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: selectedId == null ? theme.colorScheme.primary : theme.colorScheme.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: Text(
-                'All Wallets',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: selectedId == null ? Colors.white : theme.colorScheme.primary,
-                ),
-              ),
-            ),
-          ),
-          ...accounts.map((acc) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: AccountChip(
-                  account: acc,
-                  selected: selectedId == acc.id,
-                  onTap: () => onSelect(acc.id),
-                ),
-              )),
+          Expanded(child: SectionLabel(_label)),
+          if (earned > 0)
+            Text('+${formatMoney(earned)}',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.appColors.success)),
+          if (earned > 0 && spent > 0) const SizedBox(width: 12),
+          if (spent > 0) SectionLabel('-${formatMoney(spent)}'),
         ],
       ),
     );
@@ -280,25 +341,13 @@ class _MonthSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final progressColor = budgetUsed >= 1.0
-      ? theme.colorScheme.error
-      : budgetUsed >= 0.8
-        ? Colors.orange
-        : theme.colorScheme.primary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withOpacity(0.8),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,37 +356,32 @@ class _MonthSummaryCard extends StatelessWidget {
             children: [
               GestureDetector(
                 onTap: onPrev,
-                child: const Icon(Icons.chevron_left, color: Colors.white70),
+                child: const Icon(Icons.chevron_left),
               ),
               Expanded(
                 child: Center(
                   child: Text(
                     DateFormat('MMMM yyyy').format(month),
-                    style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
               GestureDetector(
                 onTap: onNext,
-                child: Icon(Icons.chevron_right, color: onNext != null ? Colors.white70 : Colors.transparent),
+                child: Icon(Icons.chevron_right, color: onNext != null ? null : Colors.transparent),
               ),
             ],
           ),
           const SizedBox(height: 12),
 
           Text(
-            '₹${NumberFormat('#,##,###').format(total)}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 36,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
-            ),
+            '${formatMoney(total)}',
+            style: theme.textTheme.displayLarge?.copyWith(fontSize: 36),
           ),
           const SizedBox(height: 4),
           Text(
-            'of ₹${NumberFormat('#,##,###').format(budget)} budget',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            'of ${formatMoney(budget)} budget',
+            style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
 
@@ -345,46 +389,16 @@ class _MonthSummaryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: budgetUsed,
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: theme.colorScheme.onSurface.withOpacity(0.1),
               valueColor: AlwaysStoppedAnimation(
-                budgetUsed >= 1.0 ? Colors.red.shade300 : budgetUsed >= 0.8 ? Colors.orange.shade300 : Colors.white,
+                budgetUsed >= 1.0
+                    ? theme.colorScheme.error
+                    : budgetUsed >= 0.8 ? context.appColors.warning : theme.colorScheme.onSurface,
               ),
               minHeight: 6,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Category Filter Row ───────────────────────────────────────────────────────
-
-class _CategoryFilterRow extends StatelessWidget {
-  final List<ExpenseCategory> categories;
-  final String? selectedId;
-  final ValueChanged<String> onSelect;
-
-  const _CategoryFilterRow({required this.categories, required this.selectedId, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    if (categories.isEmpty) return const SizedBox();
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final cat = categories[i];
-          return CategoryChip(
-            category: cat,
-            selected: selectedId == cat.id,
-            onTap: () => onSelect(cat.id),
-          );
-        },
       ),
     );
   }

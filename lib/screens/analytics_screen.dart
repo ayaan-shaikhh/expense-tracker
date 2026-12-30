@@ -3,6 +3,9 @@
 // Category totals are keyed by category id now; CategoryProvider resolves
 // id -> ExpenseCategory (name/icon/color) for display.
 
+import '../utils/money.dart';
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -57,22 +60,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Analytics', style: theme.textTheme.displayMedium),
-                      Text(
-                        DateFormat('MMMM yyyy').format(now),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+                ScreenHeader(title: 'Analytics', subtitle: DateFormat('MMMM yyyy').format(now)),
 
                 TabBar(
                   controller: _tabController,
@@ -187,7 +175,7 @@ class _CategoryView extends StatelessWidget {
 
           const SizedBox(height: 8),
           Text(
-            '₹${NumberFormat('#,##,###').format(total)} total',
+            '${formatMoney(total)} total',
             style: theme.textTheme.titleMedium,
           ),
 
@@ -202,14 +190,7 @@ class _CategoryView extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 children: [
-                  Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(
-                      color: cat.color.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(cat.icon, color: cat.color, size: 18),
-                  ),
+                  IconBadge(icon: cat.icon, color: cat.color, size: 36),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -220,7 +201,7 @@ class _CategoryView extends StatelessWidget {
                             Text(cat.name, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
                             const Spacer(),
                             Text(
-                              '₹${NumberFormat('#,##,###').format(amount)}',
+                              '${formatMoney(amount)}',
                               style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -258,9 +239,8 @@ class _MonthlyTrendView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final maxY = monthlyTotals.isEmpty
-      ? 1000.0
-      : monthlyTotals.map((m) => m.total).reduce((a, b) => a > b ? a : b) * 1.2;
+    final highest = monthlyTotals.fold<double>(0, (a, m) => m.total > a ? m.total : a);
+    final maxY = highest > 0 ? highest * 1.2 : 1000.0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -288,8 +268,8 @@ class _MonthlyTrendView extends StatelessWidget {
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       final m = monthlyTotals[groupIndex];
                       return BarTooltipItem(
-                        '${DateFormat('MMM').format(DateTime(m.year, m.month))}\n₹${NumberFormat('#,##,###').format(m.total)}',
-                        const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        '${DateFormat('MMM').format(DateTime(m.year, m.month))}\n${formatMoney(m.total)}',
+                        const TextStyle(fontFamily: AppTheme.fontFamily, color: Colors.white, fontWeight: FontWeight.w600),
                       );
                     },
                   ),
@@ -323,7 +303,7 @@ class _MonthlyTrendView extends StatelessWidget {
                         return SideTitleWidget(
                           axisSide: meta.axisSide,
                           child: Text(
-                            '₹${NumberFormat.compact().format(value)}',
+                            formatMoney(value, compact: true),
                             style: theme.textTheme.labelSmall,
                           ),
                         );
@@ -390,14 +370,14 @@ class _MoMSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: (isUp ? theme.colorScheme.error : Colors.green).withOpacity(0.08),
+        color: (isUp ? theme.colorScheme.error : context.appColors.success).withOpacity(0.08),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           Icon(
             isUp ? Icons.trending_up : Icons.trending_down,
-            color: isUp ? theme.colorScheme.error : Colors.green,
+            color: isUp ? theme.colorScheme.error : context.appColors.success,
           ),
           const SizedBox(width: 12),
           Expanded(

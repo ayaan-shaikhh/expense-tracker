@@ -6,7 +6,37 @@
 
 import 'package:flutter/material.dart';
 
+/// Status colors that ColorScheme has no slot for.
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  final Color success;
+  final Color warning;
+
+  const AppColors({required this.success, required this.warning});
+
+  static const light = AppColors(success: Color(0xFF1B7F4B), warning: Color(0xFFA85B00));
+  static const dark = AppColors(success: Color(0xFF5FD399), warning: Color(0xFFFFB454));
+
+  @override
+  AppColors copyWith({Color? success, Color? warning}) =>
+      AppColors(success: success ?? this.success, warning: warning ?? this.warning);
+
+  @override
+  AppColors lerp(AppColors? other, double t) => other == null
+      ? this
+      : AppColors(
+          success: Color.lerp(success, other.success, t)!,
+          warning: Color.lerp(warning, other.warning, t)!,
+        );
+}
+
+extension AppColorsContext on BuildContext {
+  AppColors get appColors => Theme.of(this).extension<AppColors>()!;
+}
+
 class AppTheme {
+  static const String fontFamily = 'Manrope';
+
   // ── Palette ──────────────────────────────────────────────────────────────
   static const Color _primaryLight = Color(0xFF6C63FF);   // indigo-violet
   static const Color _secondaryLight = Color(0xFF03DAC6); // teal accent
@@ -34,6 +64,8 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
+      extensions: const [AppColors.light],
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _bgLight,
 
@@ -53,7 +85,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: const TextStyle(
-          fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1C1B1F),
+          fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1C1B1F),
         ),
         iconTheme: const IconThemeData(color: Color(0xFF1C1B1F)),
       ),
@@ -98,6 +130,8 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
+      extensions: const [AppColors.dark],
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _bgDark,
 
@@ -116,7 +150,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: const TextStyle(
-          fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFFE6E1E5),
+          fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFFE6E1E5),
         ),
         iconTheme: const IconThemeData(color: Color(0xFFE6E1E5)),
       ),

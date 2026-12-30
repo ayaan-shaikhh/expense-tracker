@@ -3,6 +3,7 @@
 // Add or edit a single wallet/account: name, icon, color.
 // Mirrors edit_category_screen.dart exactly, one model swapped for another.
 
+import '../widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -131,18 +132,11 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(20)),
-                  child: Icon(AccountIcons.byKey(_iconKey), color: color, size: 36),
-                ),
+                child: IconBadge(icon: AccountIcons.byKey(_iconKey), color: color, size: 72),
               ),
               const SizedBox(height: 24),
 
-              Text('NAME', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Name'),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
@@ -152,9 +146,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
               ),
               const SizedBox(height: 24),
 
-              Text(isEditing ? 'BALANCE' : 'STARTING BALANCE', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel(isEditing ? 'Balance' : 'Starting balance'),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _balanceController,
@@ -175,30 +167,17 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
               ],
               const SizedBox(height: 24),
 
-              Text('COLOR', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Color'),
               const SizedBox(height: 12),
               ColorSwatchPicker(selectedColor: _colorValue, onSelect: (v) => setState(() => _colorValue = v)),
               const SizedBox(height: 24),
 
-              Text('ICON', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Icon'),
               const SizedBox(height: 12),
               AccountIconPicker(selectedIconKey: _iconKey, color: color, onSelect: (v) => setState(() => _iconKey = v)),
               const SizedBox(height: 32),
 
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text(isEditing ? 'Save Changes' : 'Create Wallet'),
-                ),
-              ),
+              PrimaryButton(label: isEditing ? 'Save Changes' : 'Create Wallet', loading: _isSaving, onPressed: _save),
               const SizedBox(height: 16),
             ],
           ),

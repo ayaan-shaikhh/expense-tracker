@@ -2,9 +2,10 @@
 //
 // Lists every wallet with this month's spend on it; tap to edit, FAB to add.
 
+import '../widgets/common.dart';
+import '../utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/account_provider.dart';
@@ -37,20 +38,15 @@ class ManageAccountsScreen extends StatelessWidget {
                 final acc = accounts[i];
                 final spent = totals[acc.id] ?? 0;
                 return ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: acc.color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
-                    child: Icon(acc.icon, color: acc.color, size: 20),
-                  ),
+                  leading: IconBadge(icon: acc.icon, color: acc.color, size: 40),
                   title: Text(acc.name),
-                  subtitle: Text('₹${NumberFormat('#,##,###').format(spent)} spent this month'),
+                  subtitle: Text('${formatMoney(spent)} spent this month'),
                   trailing: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '₹${NumberFormat('#,##,###').format(acc.balance)}',
+                        '${formatMoney(acc.balance)}',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: acc.balance < 0 ? theme.colorScheme.error : theme.colorScheme.onSurface,

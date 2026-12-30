@@ -5,6 +5,8 @@
 // on each row jumps to the New Category / New Wallet screen and returns
 // here automatically once saved.
 
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -81,12 +83,21 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   void _ensureDefaults(CategoryProvider categories, AccountProvider accounts) {
     if (_initializedSelections) return;
     if (!categories.isLoaded || !accounts.isLoaded) return;
-    _selectedCategoryId ??= categories.categories.isNotEmpty ? categories.categories.first.id : null;
+    final options = categories.byType(_type);
+    if (_selectedCategoryId == null) {
+      _selectedCategoryId = options.isNotEmpty ? options.first.id : null;
+    } else if (categories.byId(_selectedCategoryId!)?.type != _type) {
+      // Older income entries used expense categories: ask for a new pick.
+      _selectedCategoryId = null;
+    }
     _selectedAccountId ??= accounts.accounts.isNotEmpty ? accounts.accounts.first.id : null;
     _initializedSelections = true;
   }
 
   Future<void> _pickDate() async {
+    // Otherwise focus returns to the amount field when the dialog closes,
+    // reopening the keyboard and scrolling back to the top.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
@@ -143,7 +154,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Expense' : 'Add Expense'),
+        title: Text('${isEditing ? 'Edit' : 'Add'} ${_type == ExpenseType.income ? 'Income' : 'Expense'}'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => context.pop(),
@@ -184,37 +195,16 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Amount — the hero field ─────────────────────────────────
-              Center(
-                child: Column(
-                  children: [
-                    Text('₹', style: theme.textTheme.displayMedium?.copyWith(
-                      color: _type == ExpenseType.income ? Colors.green : theme.colorScheme.primary,
-                    )),
-                    IntrinsicWidth(
-                      child: TextFormField(
-                        controller: _amountController,
-                        focusNode: _amountFocusNode,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.displayLarge?.copyWith(
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: '0',
-                          border: InputBorder.none,
-                          filled: false,
-                        ),
-                        validator: (v) {
-                          if (v == null || v.isEmpty) return 'Enter amount';
-                          final n = double.tryParse(v.replaceAll(',', ''));
-                          if (n == null || n <= 0) return 'Enter a valid amount';
-                          return null;
-                        },
-                      ),
-                    ),
-                    const Divider(),
-                  ],
-                ),
+              AmountInput(
+                controller: _amountController,
+                focusNode: _amountFocusNode,
+                symbolColor: _type == ExpenseType.income ? context.appColors.success : null,
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Enter amount';
+                  final n = double.tryParse(v.replaceAll(',', ''));
+                  if (n == null || n <= 0) return 'Enter a valid amount';
+                  return null;
+                },
               ),
               const SizedBox(height: 20),
 
@@ -234,13 +224,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     ),
                   ],
                   selected: {_type},
-                  onSelectionChanged: (s) => setState(() => _type = s.first),
+                  onSelectionChanged: (s) => setState(() {
+                    _type = s.first;
+                    final options = categoryProvider.byType(_type);
+                    _selectedCategoryId = options.isNotEmpty ? options.first.id : null;
+                  }),
                 ),
               ),
               const SizedBox(height: 24),
 
               // ── Title ────────────────────────────────────────────────────
-              _SectionLabel('What was it for?'),
+              SectionLabel('What was it for?'),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleController,
@@ -254,27 +248,36 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               const SizedBox(height: 20),
 
               // ── Category ─────────────────────────────────────────────────
-              _SectionLabel('Category'),
+              SectionLabel('Category'),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ...categoryProvider.categories.map((cat) => CategoryChip(
-                        category: cat,
-                        selected: _selectedCategoryId == cat.id,
-                        onTap: () => setState(() => _selectedCategoryId = cat.id),
-                      )),
-                  _AddNewChip(
-                    label: 'New',
-                    onTap: () => context.pushNamed('edit-category'),
+              for (final cat in categoryProvider.byType(_type))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Material(
+                    color: _selectedCategoryId == cat.id ? cat.color.withOpacity(0.16) : theme.colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: _selectedCategoryId == cat.id ? cat.color : Colors.transparent),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      selected: _selectedCategoryId == cat.id,
+                      selectedColor: theme.colorScheme.onSurface,
+                      leading: IconBadge(icon: cat.icon, color: cat.color, size: 36),
+                      title: Text(cat.name),
+                      // trailing: _selectedCategoryId == cat.id ? Icon(Icons.check_rounded, color: cat.color) : null,
+                      onTap: () => setState(() => _selectedCategoryId = cat.id),
+                    ),
                   ),
-                ],
+                ),
+              _AddNewChip(
+                label: 'New',
+                onTap: () => context.pushNamed('edit-category', extra: _type),
               ),
               const SizedBox(height: 20),
 
               // ── Wallet ───────────────────────────────────────────────────
-              _SectionLabel('Wallet'),
+              SectionLabel('Wallet'),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -294,7 +297,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               const SizedBox(height: 20),
 
               // ── Date ─────────────────────────────────────────────────────
-              _SectionLabel('Date'),
+              SectionLabel('Date'),
               const SizedBox(height: 8),
               InkWell(
                 onTap: _pickDate,
@@ -308,13 +311,15 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today_rounded, size: 18, color: theme.colorScheme.primary),
+                      const Icon(Icons.calendar_today_rounded, size: 18),
                       const SizedBox(width: 12),
-                      Text(
-                        DateFormat('EEEE, d MMMM yyyy').format(_selectedDate),
-                        style: theme.textTheme.bodyLarge,
+                      Expanded(
+                        child: Text(
+                          DateFormat('EEE, d MMMM yyyy').format(_selectedDate),
+                          style: theme.textTheme.bodyLarge,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const Spacer(),
                       Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.4)),
                     ],
                   ),
@@ -323,7 +328,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               const SizedBox(height: 20),
 
               // ── Note (optional) ──────────────────────────────────────────
-              _SectionLabel('Note (optional)'),
+              SectionLabel('Note (optional)'),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _noteController,
@@ -337,37 +342,15 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               const SizedBox(height: 32),
 
               // ── Save button ───────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: (_isSaving || _selectedCategoryId == null || _selectedAccountId == null) ? null : _save,
-                  child: _isSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(isEditing ? 'Save Changes' : 'Add Expense'),
-                ),
+              PrimaryButton(
+                label: isEditing ? 'Save Changes' : _type == ExpenseType.income ? 'Add Income' : 'Add Expense',
+                loading: _isSaving,
+                onPressed: (_selectedCategoryId == null || _selectedAccountId == null) ? null : _save,
               ),
               const SizedBox(height: 16),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  final String text;
-  const _SectionLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-        letterSpacing: 1,
-        fontWeight: FontWeight.w600,
       ),
     );
   }

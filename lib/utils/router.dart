@@ -18,6 +18,7 @@ import '../screens/expense_detail_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/manage_accounts_screen.dart';
 import '../screens/manage_categories_screen.dart';
+import '../screens/people_screen.dart';
 import '../screens/settings_screen.dart';
 
 // Shell scaffold — holds the BottomNavigationBar
@@ -29,7 +30,8 @@ class AppShell extends StatelessWidget {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith('/analytics')) return 1;
     if (location.startsWith('/budget')) return 2;
-    if (location.startsWith('/settings')) return 3;
+    if (location.startsWith('/settings')) return 4;
+    if (location.startsWith('/people')) return 3;
     return 0;
   }
 
@@ -44,13 +46,15 @@ class AppShell extends StatelessWidget {
             case 0: context.goNamed('home'); break;
             case 1: context.goNamed('analytics'); break;
             case 2: context.goNamed('budget'); break;
-            case 3: context.goNamed('settings'); break;
+            case 3: context.goNamed('people'); break;
+            case 4: context.goNamed('settings'); break;
           }
         },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Analytics'),
           NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Budget'),
+          NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'People'),
           NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Settings'),
         ],
       ),
@@ -80,6 +84,11 @@ final GoRouter appRouter = GoRouter(
           path: '/budget',
           name: 'budget',
           builder: (context, state) => const BudgetScreen(),
+        ),
+        GoRoute(
+          path: '/people',
+          name: 'people',
+          builder: (context, state) => const PeopleScreen(),
         ),
         GoRoute(
           path: '/settings',
@@ -117,8 +126,12 @@ final GoRouter appRouter = GoRouter(
       path: '/categories/edit',
       name: 'edit-category',
       builder: (context, state) {
-        final existing = state.extra as ExpenseCategory?;
-        return EditCategoryScreen(existing: existing);
+        // extra is a category (edit) or an ExpenseType (new of that type).
+        final extra = state.extra;
+        return EditCategoryScreen(
+          existing: extra is ExpenseCategory ? extra : null,
+          initialType: extra is ExpenseType ? extra : ExpenseType.expense,
+        );
       },
     ),
 

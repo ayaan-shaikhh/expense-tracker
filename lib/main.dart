@@ -11,6 +11,7 @@ import 'package:sqflite_ffi/sqflite_ffi.dart';
 import 'providers/account_provider.dart';
 import 'providers/category_provider.dart';
 import 'providers/expense_provider.dart';
+import 'providers/people_provider.dart';
 import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
 import 'utils/router.dart';
@@ -44,6 +45,10 @@ class ExpenseTrackerApp extends StatelessWidget {
           create: (_) => ExpenseProvider()..load(),
           update: (_, accountProvider, expenseProvider) =>
               expenseProvider!..attachAccountProvider(accountProvider),
+        ),
+        ChangeNotifierProxyProvider<AccountProvider, PeopleProvider>(
+          create: (_) => PeopleProvider()..load(),
+          update: (_, accounts, people) => people!..accounts = accounts,
         ),
       ],
       child: Consumer<ThemeProvider>(

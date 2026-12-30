@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/style_options.dart';
+import 'expense.dart';
 
 class ExpenseCategory {
   final String id;
@@ -14,11 +15,15 @@ class ExpenseCategory {
   final String iconKey;
   final int colorValue;
 
+  /// Whether this category is offered for expenses or for income.
+  final ExpenseType type;
+
   const ExpenseCategory({
     required this.id,
     required this.name,
     required this.iconKey,
     required this.colorValue,
+    this.type = ExpenseType.expense,
   });
 
   IconData get icon => CategoryIcons.byKey(iconKey);
@@ -29,6 +34,7 @@ class ExpenseCategory {
         name: row['name'] as String,
         iconKey: row['icon_key'] as String,
         colorValue: row['color'] as int,
+        type: ExpenseType.fromDbValue(row['type'] as String?),
       );
 
   Map<String, Object?> toRow() => {
@@ -36,6 +42,7 @@ class ExpenseCategory {
         'name': name,
         'icon_key': iconKey,
         'color': colorValue,
+        'type': type.dbValue,
       };
 
   ExpenseCategory copyWith({String? name, String? iconKey, int? colorValue}) =>
@@ -44,5 +51,6 @@ class ExpenseCategory {
         name: name ?? this.name,
         iconKey: iconKey ?? this.iconKey,
         colorValue: colorValue ?? this.colorValue,
+        type: type,
       );
 }

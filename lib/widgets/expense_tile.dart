@@ -4,8 +4,10 @@
 // objects (looked up by the caller via CategoryProvider/AccountProvider)
 // rather than looking them up itself, so this stays a dumb display widget.
 
+import '../utils/money.dart';
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/account.dart';
 import '../models/category.dart';
@@ -54,15 +56,7 @@ class ExpenseTile extends StatelessWidget {
             child: Row(
               children: [
                 // Category icon badge
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: category.color.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(category.icon, color: category.color, size: 22),
-                ),
+                IconBadge(icon: category.icon, color: category.color),
                 const SizedBox(width: 12),
 
                 // Title + category/account/date — Expanded fills remaining space
@@ -83,7 +77,7 @@ class ExpenseTile extends StatelessWidget {
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
-                              '${account.name}  ·  ${category.name}  ·  ${DateFormat('d MMM').format(expense.date)}',
+                              '${account.name}  ·  ${category.name}',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: theme.colorScheme.onSurface.withOpacity(0.5),
                               ),
@@ -100,10 +94,10 @@ class ExpenseTile extends StatelessWidget {
                 // Amount — fixed width so amounts align
                 const SizedBox(width: 8),
                 Text(
-                  '${expense.isIncome ? '+' : '-'}₹${NumberFormat('#,##,###').format(expense.amount)}',
+                  '${expense.isIncome ? '+' : '-'}${formatMoney(expense.amount)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: expense.isIncome ? Colors.green : theme.colorScheme.primary,
+                    color: expense.isIncome ? context.appColors.success : theme.colorScheme.onSurface,
                   ),
                 ),
               ],

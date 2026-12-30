@@ -3,11 +3,14 @@
 // Category budgets are keyed by category id; the row list comes from
 // CategoryProvider.categories instead of a fixed enum's `.values`.
 
+import '../utils/money.dart';
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/category.dart';
+import '../models/expense.dart';
 import '../providers/category_provider.dart';
 import '../providers/expense_provider.dart';
 
@@ -33,16 +36,11 @@ class BudgetScreen extends StatelessWidget {
             final monthBudget = provider.monthlyBudget;
             final monthPct = monthBudget > 0 ? (monthTotal / monthBudget).clamp(0.0, 1.0) : 0.0;
 
-            final categories = categoryProvider.categories;
+            final categories = categoryProvider.byType(ExpenseType.expense);
 
             return CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    child: Text('Budget', style: theme.textTheme.displayMedium),
-                  ),
-                ),
+                const SliverToBoxAdapter(child: ScreenHeader(title: 'Budget')),
 
                 SliverToBoxAdapter(
                   child: _MonthlyBudgetCard(
@@ -63,13 +61,7 @@ class BudgetScreen extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: Text(
-                      'CATEGORY LIMITS',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.45),
-                        letterSpacing: 1.2,
-                      ),
-                    ),
+                    child: const SectionLabel('Category limits'),
                   ),
                 ),
 
@@ -185,7 +177,7 @@ class _MonthlyBudgetCard extends StatelessWidget {
     final isOver = remaining < 0;
     final statusColor = pct >= 1.0
       ? theme.colorScheme.error
-      : pct >= 0.8 ? Colors.orange : Colors.green;
+      : pct >= 0.8 ? context.appColors.warning : context.appColors.success;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -211,14 +203,14 @@ class _MonthlyBudgetCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '₹${NumberFormat('#,##,###').format(spent)}',
+                  '${formatMoney(spent)}',
                   style: theme.textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                    'of ₹${NumberFormat('#,##,###').format(budget)}',
+                    'of ${formatMoney(budget)}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.5),
                     ),
@@ -239,8 +231,8 @@ class _MonthlyBudgetCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               isOver
-                ? '₹${NumberFormat('#,##,###').format(remaining.abs())} over budget'
-                : '₹${NumberFormat('#,##,###').format(remaining)} remaining (${(pct * 100).toStringAsFixed(0)}% used)',
+                ? '${formatMoney(remaining.abs())} over budget'
+                : '${formatMoney(remaining)} remaining (${(pct * 100).toStringAsFixed(0)}% used)',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: statusColor,
                 fontWeight: FontWeight.w500,
@@ -278,7 +270,7 @@ class _CategoryBudgetTile extends StatelessWidget {
     final isOver = hasLimit && spent > limit!;
     final statusColor = isOver
       ? theme.colorScheme.error
-      : (pct ?? 0) >= 0.8 ? Colors.orange : cat.color;
+      : (pct ?? 0) >= 0.8 ? context.appColors.warning : cat.color;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -290,14 +282,7 @@ class _CategoryBudgetTile extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Container(
-                  width: 40, height: 40,
-                  decoration: BoxDecoration(
-                    color: cat.color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(cat.icon, color: cat.color, size: 20),
-                ),
+                IconBadge(icon: cat.icon, color: cat.color, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -309,8 +294,8 @@ class _CategoryBudgetTile extends StatelessWidget {
                           const Spacer(),
                           Text(
                             hasLimit
-                              ? '₹${NumberFormat('#,##,###').format(spent)} / ₹${NumberFormat('#,##,###').format(limit)}'
-                              : '₹${NumberFormat('#,##,###').format(spent)}',
+                              ? '${formatMoney(spent)} / ${formatMoney(limit!)}'
+                              : '${formatMoney(spent)}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: isOver ? statusColor : theme.colorScheme.onSurface.withOpacity(0.7),
                               fontWeight: FontWeight.w600,

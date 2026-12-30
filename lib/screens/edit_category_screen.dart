@@ -2,11 +2,13 @@
 //
 // Add or edit a single user-defined category: name, icon, color.
 
+import '../widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/category.dart';
+import '../models/expense.dart';
 import '../providers/category_provider.dart';
 import '../utils/style_options.dart';
 import '../widgets/icon_color_picker.dart';
@@ -14,7 +16,13 @@ import '../widgets/icon_color_picker.dart';
 class EditCategoryScreen extends StatefulWidget {
   final ExpenseCategory? existing;
 
-  const EditCategoryScreen({super.key, this.existing});
+  final ExpenseType initialType; // used only when creating
+
+  const EditCategoryScreen({
+    super.key,
+    this.existing,
+    this.initialType = ExpenseType.expense,
+  });
 
   @override
   State<EditCategoryScreen> createState() => _EditCategoryScreenState();
@@ -60,6 +68,7 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
         name: _nameController.text.trim(),
         iconKey: _iconKey,
         colorValue: _colorValue,
+        type: widget.initialType,
       );
     }
 
@@ -99,7 +108,9 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Category' : 'New Category'),
+        title: Text(isEditing
+            ? 'Edit Category'
+            : 'New ${widget.initialType == ExpenseType.income ? 'Income' : 'Expense'} Category'),
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
         actions: [
           if (isEditing)
@@ -118,18 +129,11 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
             children: [
               // Live preview
               Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(20)),
-                  child: Icon(CategoryIcons.byKey(_iconKey), color: color, size: 36),
-                ),
+                child: IconBadge(icon: CategoryIcons.byKey(_iconKey), color: color, size: 72),
               ),
               const SizedBox(height: 24),
 
-              Text('NAME', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Name'),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
@@ -139,30 +143,17 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
               ),
               const SizedBox(height: 24),
 
-              Text('COLOR', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Color'),
               const SizedBox(height: 12),
               ColorSwatchPicker(selectedColor: _colorValue, onSelect: (v) => setState(() => _colorValue = v)),
               const SizedBox(height: 24),
 
-              Text('ICON', style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5), letterSpacing: 1, fontWeight: FontWeight.w600,
-              )),
+              SectionLabel('Icon'),
               const SizedBox(height: 12),
               CategoryIconPicker(selectedIconKey: _iconKey, color: color, onSelect: (v) => setState(() => _iconKey = v)),
               const SizedBox(height: 32),
 
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text(isEditing ? 'Save Changes' : 'Create Category'),
-                ),
-              ),
+              PrimaryButton(label: isEditing ? 'Save Changes' : 'Create Category', loading: _isSaving, onPressed: _save),
               const SizedBox(height: 16),
             ],
           ),

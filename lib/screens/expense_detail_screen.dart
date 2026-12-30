@@ -3,6 +3,9 @@
 // Category and account are looked up from their providers by id,
 // since Expense now stores foreign keys rather than an enum value.
 
+import '../utils/money.dart';
+import '../widgets/common.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -44,20 +47,12 @@ class ExpenseDetailScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: category.color.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(category.icon, color: category.color, size: 36),
-                ),
+                IconBadge(icon: category.icon, color: category.color, size: 72),
                 const SizedBox(height: 16),
                 Text(
-                  '${expense.isIncome ? '+' : '-'}₹${NumberFormat('#,##,###.##').format(expense.amount)}',
+                  '${expense.isIncome ? '+' : '-'}${formatMoney(expense.amount)}',
                   style: theme.textTheme.displayLarge?.copyWith(
-                    color: expense.isIncome ? Colors.green : theme.colorScheme.onSurface,
+                    color: expense.isIncome ? context.appColors.success : theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -136,16 +131,13 @@ class _DetailRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: theme.colorScheme.primary),
+        Icon(icon, size: 20, color: theme.colorScheme.onSurface.withOpacity(0.6)),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.5),
-                letterSpacing: 1,
-              )),
+              SectionLabel(label),
               const SizedBox(height: 4),
               Text(value, style: theme.textTheme.bodyLarge),
             ],

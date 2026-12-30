@@ -90,6 +90,9 @@ class AccountProvider extends ChangeNotifier {
     if (expenseCount > 0) {
       return 'This wallet has $expenseCount expense${expenseCount == 1 ? '' : 's'}. Reassign or delete those first.';
     }
+    if (await _db.countLoansForAccount(id) > 0) {
+      return 'This wallet is used by loans or repayments in People.';
+    }
     _accounts.removeWhere((a) => a.id == id);
     notifyListeners();
     await _db.deleteAccount(id);

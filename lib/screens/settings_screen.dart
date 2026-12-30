@@ -3,6 +3,7 @@
 // Adds links to Manage Categories and Manage Wallets — where the user
 // creates/renames/recolors/deletes their own categories and accounts.
 
+import '../widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -28,20 +29,20 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Text('Settings', style: theme.textTheme.displayMedium),
-            ),
+            const ScreenHeader(title: 'Settings'),
 
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
                   // ── Organize ─────────────────────────────────────────────
-                  _SectionHeader('ORGANIZE'),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: SectionLabel('Organize'),
+                  ),
 
                   ListTile(
-                    leading: Icon(Icons.category_outlined, color: theme.colorScheme.primary),
+                    leading: Icon(Icons.category_outlined, color: theme.colorScheme.onSurface),
                     title: const Text('Manage Categories'),
                     subtitle: Text('$categoryCount categor${categoryCount == 1 ? 'y' : 'ies'}'),
                     trailing: const Icon(Icons.chevron_right),
@@ -49,7 +50,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
 
                   ListTile(
-                    leading: Icon(Icons.account_balance_wallet_outlined, color: theme.colorScheme.primary),
+                    leading: Icon(Icons.account_balance_wallet_outlined, color: theme.colorScheme.onSurface),
                     title: const Text('Manage Wallets'),
                     subtitle: Text('$accountCount wallet${accountCount == 1 ? '' : 's'}'),
                     trailing: const Icon(Icons.chevron_right),
@@ -59,14 +60,17 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(indent: 16, endIndent: 16),
 
                   // ── Appearance ───────────────────────────────────────────
-                  _SectionHeader('APPEARANCE'),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: SectionLabel('Appearance'),
+                  ),
 
                   SwitchListTile(
                     title: const Text('Dark Mode'),
                     subtitle: const Text('Switch between light and dark'),
                     secondary: Icon(
                       themeProvider.isDarkFor(context) ? Icons.dark_mode : Icons.light_mode_outlined,
-                      color: theme.colorScheme.primary,
+                      color: theme.colorScheme.onSurface,
                     ),
                     value: themeProvider.isDarkFor(context),
                     onChanged: (_) => themeProvider.toggleFor(context),
@@ -75,18 +79,9 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(indent: 16, endIndent: 16),
 
                   // ── Data ─────────────────────────────────────────────────
-                  _SectionHeader('DATA'),
-
-                  ListTile(
-                    leading: Icon(Icons.bar_chart_outlined, color: theme.colorScheme.primary),
-                    title: const Text('Total Expenses Tracked'),
-                    trailing: Text(
-                      '${expenseProvider.expenses.length}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: SectionLabel('Data'),
                   ),
 
                   ListTile(
@@ -95,17 +90,20 @@ class SettingsScreen extends StatelessWidget {
                       'Clear All Expenses',
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
-                    subtitle: const Text('Deletes expenses & budgets — your categories and wallets stay'),
+                    subtitle: const Text('Deletes expenses & budgets — categories, wallets and People records stay'),
                     onTap: () => _confirmClear(context, expenseProvider),
                   ),
 
                   const Divider(indent: 16, endIndent: 16),
 
                   // ── About ─────────────────────────────────────────────────
-                  _SectionHeader('ABOUT'),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: SectionLabel('About'),
+                  ),
 
                   ListTile(
-                    leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+                    leading: Icon(Icons.info_outline, color: theme.colorScheme.onSurface),
                     title: const Text('Expense Tracker'),
                     subtitle: const Text('v1.0'),
                   ),
@@ -148,26 +146,6 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Delete All'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String text;
-  const _SectionHeader(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
-          letterSpacing: 1.2,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }

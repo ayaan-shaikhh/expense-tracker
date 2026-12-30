@@ -58,6 +58,8 @@ class CategoryIcons {
     'fitness': Icons.fitness_center_rounded,
     'baby': Icons.child_care_rounded,
     'work': Icons.work_rounded,
+    'money': Icons.payments_rounded,
+    'growth': Icons.trending_up_rounded,
     'more': Icons.category_rounded,
   };
 

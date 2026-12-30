@@ -17,7 +17,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const _dbName = 'expense_tracker.db';
-  static const _dbVersion = 3;
+  static const _dbVersion = 5;
 
   static const tableExpenses = 'expenses';
   static const tableBudgets = 'category_budgets';
@@ -43,6 +43,17 @@ class DatabaseHelper {
         await _seedDefaults(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        // From v3 on, upgrades only add things and keep all data.
+        if (oldVersion >= 3) {
+          if (oldVersion < 4) {
+            await db.execute(
+              "ALTER TABLE $tableCategories ADD COLUMN type TEXT NOT NULL DEFAULT 'expense'",
+            );
+            await _seedIncomeCategories(db);
+          }
+          await _createPeopleTables(db);
+          return;
+        }
         // There is no real user data at these unreleased schema versions,
         // so we rebuild cleanly rather than writing one-off migrations.
         await db.execute('DROP TABLE IF EXISTS $tableExpenses');
@@ -56,14 +67,22 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> _createPeopleTables(Database db) async {
+    await db.execute('CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, notes TEXT, archived INTEGER NOT NULL DEFAULT 0)');
+    await db.execute('CREATE TABLE loans (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, type TEXT NOT NULL, amount INTEGER NOT NULL, wallet_id TEXT NOT NULL, description TEXT NOT NULL, date TEXT NOT NULL, due_date TEXT, notes TEXT)');
+    await db.execute('CREATE TABLE repayments (id TEXT PRIMARY KEY, loan_id TEXT NOT NULL, amount INTEGER NOT NULL, wallet_id TEXT NOT NULL, date TEXT NOT NULL, note TEXT)');
+  }
+
   Future<void> _createSchema(Database db) async {
+    await _createPeopleTables(db);
     await db.execute('''
       CREATE TABLE $tableCategories (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         icon_key TEXT NOT NULL,
         color INTEGER NOT NULL,
-        sort_order INTEGER NOT NULL DEFAULT 0
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        type TEXT NOT NULL DEFAULT 'expense'
       )
     ''');
 
@@ -129,6 +148,8 @@ class DatabaseHelper {
       await db.insert(tableCategories, {...defaultCategories[i], 'sort_order': i});
     }
 
+    await _seedIncomeCategories(db);
+
     await db.insert(tableAccounts, {
       'id': 'acc_cash',
       'name': 'Cash',
@@ -137,6 +158,24 @@ class DatabaseHelper {
       'sort_order': 0,
       'balance': 0,
     });
+  }
+
+  Future<void> _seedIncomeCategories(Database db) async {
+    const incomeCategories = [
+      {'id': 'inc_salary', 'name': 'Salary', 'icon_key': 'work', 'color': 0xFF00B894},
+      {'id': 'inc_business', 'name': 'Business & Freelance', 'icon_key': 'money', 'color': 0xFF0984E3},
+      {'id': 'inc_investment', 'name': 'Investments', 'icon_key': 'growth', 'color': 0xFF6C5CE7},
+      {'id': 'inc_rent', 'name': 'Rental Income', 'icon_key': 'home', 'color': 0xFFFF9F43},
+      {'id': 'inc_gift', 'name': 'Gifts', 'icon_key': 'gift', 'color': 0xFFFD79A8},
+      {'id': 'inc_other', 'name': 'Other Income', 'icon_key': 'more', 'color': 0xFFB2BEC3},
+    ];
+    for (var i = 0; i < incomeCategories.length; i++) {
+      await db.insert(tableCategories, {
+        ...incomeCategories[i],
+        'sort_order': 100 + i,
+        'type': 'income',
+      });
+    }
   }
 
   // ── Expenses ─────────────────────────────────────────────────────────────
@@ -210,6 +249,15 @@ class DatabaseHelper {
         note: row['note'] as String?,
         type: ExpenseType.fromDbValue(row['type'] as String?),
       );
+
+  Future<int> countLoansForAccount(String accountId) async {
+    final db = await database;
+    return Sqflite.firstIntValue(await db.rawQuery(
+          'SELECT (SELECT COUNT(*) FROM loans WHERE wallet_id = ?) + (SELECT COUNT(*) FROM repayments WHERE wallet_id = ?)',
+          [accountId, accountId],
+        )) ??
+        0;
+  }
 
   // ── Categories ───────────────────────────────────────────────────────────
 
