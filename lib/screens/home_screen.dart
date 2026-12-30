@@ -181,6 +181,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
             _MonthSummaryCard(
               total: total,
+              income: provider
+                  .expensesForMonth(_viewingMonth.year, _viewingMonth.month, accountId: _filterAccountId)
+                  .where((e) => e.isIncome)
+                  .fold<double>(0, (sum, e) => sum + e.amount),
               budget: budget,
               budgetUsed: budgetUsed,
               month: _viewingMonth,
@@ -340,6 +344,7 @@ class _DayHeader extends StatelessWidget {
 
 class _MonthSummaryCard extends StatelessWidget {
   final double total;
+  final double income;
   final double budget;
   final double budgetUsed;
   final DateTime month;
@@ -348,6 +353,7 @@ class _MonthSummaryCard extends StatelessWidget {
 
   const _MonthSummaryCard({
     required this.total,
+    required this.income,
     required this.budget,
     required this.budgetUsed,
     required this.month,
@@ -355,65 +361,79 @@ class _MonthSummaryCard extends StatelessWidget {
     this.onNext,
   });
 
+  Widget _stat(String label, String value) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppTheme.ink, borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    const ink = AppTheme.ink;
+    final left = budget - total;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFB4FFBE), Color(0xFF4FDC78)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: AppTheme.accent.withOpacity(0.25), blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              GestureDetector(
-                onTap: onPrev,
-                child: const Icon(Icons.chevron_left),
-              ),
+              GestureDetector(onTap: onPrev, child: const Icon(Icons.chevron_left, color: ink)),
               Expanded(
                 child: Center(
                   child: Text(
-                    DateFormat('MMMM yyyy').format(month),
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    'Spent in ${DateFormat('MMMM yyyy').format(month)}',
+                    style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
               GestureDetector(
                 onTap: onNext,
-                child: Icon(Icons.chevron_right, color: onNext != null ? null : Colors.transparent),
+                child: Icon(Icons.chevron_right, color: onNext != null ? ink : Colors.transparent),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 8),
           Text(
-            '${formatMoney(total)}',
-            style: theme.textTheme.displayLarge?.copyWith(fontSize: 36),
+            formatMoney(total),
+            style: const TextStyle(color: ink, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'of ${formatMoney(budget)} budget',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: budgetUsed,
-              backgroundColor: theme.colorScheme.onSurface.withOpacity(0.1),
-              valueColor: AlwaysStoppedAnimation(
-                budgetUsed >= 1.0
-                    ? theme.colorScheme.error
-                    : budgetUsed >= 0.8 ? context.appColors.warning : theme.colorScheme.onSurface,
-              ),
               minHeight: 6,
+              backgroundColor: ink.withOpacity(0.15),
+              valueColor: AlwaysStoppedAnimation(budgetUsed >= 1.0 ? const Color(0xFFC62828) : ink),
             ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _stat('Income', formatMoney(income)),
+              const SizedBox(width: 10),
+              _stat(left < 0 ? 'Over budget' : 'Budget left', formatMoney(left.abs())),
+            ],
           ),
         ],
       ),

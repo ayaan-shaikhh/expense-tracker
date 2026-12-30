@@ -38,31 +38,31 @@ class AppTheme {
   static const String fontFamily = 'Manrope';
 
   // ── Palette ──────────────────────────────────────────────────────────────
-  // Orange is reserved for things that can be tapped.
-  static const Color _orange = Color(0xFFF28C28);
-  static const Color _charcoal = Color(0xFF242424);
+  static const Color accent = Color(0xFF7CFF8E);
+  static const Color ink = Color(0xFF06140A);
 
   static ThemeData get light => _build(
         brightness: Brightness.light,
-        background: const Color(0xFFF7F5F0),
+        background: const Color(0xFFF3FAF4),
+        glow: const Color(0xFFC6F4D0),
         card: const Color(0xFFFFFFFF),
-        text: _charcoal,
-        secondaryText: const Color(0xFF636363),
-        // Darker orange: #F28C28 is too faint for text on a light background.
-        link: const Color(0xFFA65300),
-        outline: const Color(0xFFDDD9D1),
+        text: ink,
+        secondaryText: const Color(0xFF55665A),
+        link: const Color(0xFF17713A), // bright mint is unreadable on white
+        outline: const Color(0xFFD3E6D7),
         error: const Color(0xFFC62828),
         status: AppColors.light,
       );
 
   static ThemeData get dark => _build(
         brightness: Brightness.dark,
-        background: _charcoal,
-        card: const Color(0xFF303030),
-        text: const Color(0xFFF2F0EB),
-        secondaryText: const Color(0xFFA6A6A6),
-        link: _orange,
-        outline: const Color(0xFF454545),
+        background: const Color(0xFF07100B),
+        glow: const Color(0xFF1F5434),
+        card: const Color(0xFF122018),
+        text: const Color(0xFFF1F7F2),
+        secondaryText: const Color(0xFF9DB0A2),
+        link: accent,
+        outline: const Color(0xFF284032),
         error: const Color(0xFFFF6B6B),
         status: AppColors.dark,
       );
@@ -70,6 +70,7 @@ class AppTheme {
   static ThemeData _build({
     required Brightness brightness,
     required Color background,
+    required Color glow,
     required Color card,
     required Color text,
     required Color secondaryText,
@@ -81,15 +82,15 @@ class AppTheme {
     final isDark = brightness == Brightness.dark;
     final colorScheme = (isDark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
       primary: link,
-      onPrimary: isDark ? _charcoal : Colors.white,
-      primaryContainer: _orange,
-      onPrimaryContainer: _charcoal,
+      onPrimary: isDark ? ink : Colors.white,
+      primaryContainer: accent,
+      onPrimaryContainer: ink,
       secondary: link,
-      onSecondary: isDark ? _charcoal : Colors.white,
-      secondaryContainer: _orange,
-      onSecondaryContainer: _charcoal,
+      onSecondary: isDark ? ink : Colors.white,
+      secondaryContainer: accent,
+      onSecondaryContainer: ink,
       error: error,
-      onError: isDark ? _charcoal : Colors.white,
+      onError: isDark ? ink : Colors.white,
       surface: card,
       onSurface: text,
       onSurfaceVariant: secondaryText,
@@ -117,7 +118,12 @@ class AppTheme {
       fontFamily: fontFamily,
       extensions: [status],
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: background,
+      // Scaffolds are see-through; every page paints the gradient behind them.
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: background,
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final platform in TargetPlatform.values) platform: _GradientTransitions(background, glow),
+      }),
       textTheme: TextTheme(
         displayLarge: style(32, FontWeight.w800, text, -1),
         displayMedium: style(24, FontWeight.w700, text),
@@ -128,7 +134,8 @@ class AppTheme {
         labelSmall: style(11, FontWeight.w500, secondaryText, 0.5),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
+        backgroundColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: style(20, FontWeight.w700, text).copyWith(fontFamily: fontFamily),
@@ -137,16 +144,19 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: outline),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(backgroundColor: _orange, foregroundColor: _charcoal),
+        style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: ink),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: _orange,
-        foregroundColor: _charcoal,
+        backgroundColor: accent,
+        foregroundColor: ink,
       ),
-      navigationBarTheme: NavigationBarThemeData(backgroundColor: card, indicatorColor: _orange),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: card, indicatorColor: accent),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: card,
@@ -154,6 +164,40 @@ class AppTheme {
         enabledBorder: border(outline),
         focusedBorder: border(link, 2),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      ),
+    );
+  }
+}
+
+/// Paints a soft glow from the top corner behind each page.
+class _GradientTransitions extends PageTransitionsBuilder {
+  final Color background;
+  final Color glow;
+  const _GradientTransitions(this.background, this.glow);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return const ZoomPageTransitionsBuilder().buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.2,
+            colors: [glow, background],
+          ),
+        ),
+        child: child,
       ),
     );
   }
